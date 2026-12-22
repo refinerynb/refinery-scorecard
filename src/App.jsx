@@ -54,7 +54,7 @@ const STYLIST_TARGETS = {
   vanessa: { serviceWeekly: 2123, productWeekly: 69 },
   vicki:   { serviceWeekly: 1331, productWeekly: 69 },
 };
-const PPH_FLOOR = 68.44;
+const PPH_FLOOR = 68.66;
 
 // ── COMPANY SCORECARD targets & helpers ───────────────────────────────────────
 const PRODUCT_PER_STYLIST_WEEKLY = 100; // product-sales target per active stylist
@@ -177,7 +177,7 @@ const SCORECARDS = {
     metrics: [
       { id: "service_sales",    label: "Service Sales vs Weekly Target",        desc: "0 = <90% of target · 1 = 90–99% · 2 = 100%+",                source: "Phorest",  score: { kind: "pct", tgt: "service", unit: "$" } },
       { id: "product_sales",    label: "Product Sales vs Weekly Target",        desc: "0 = <90% of target · 1 = 90–99% · 2 = 100%+",                source: "Phorest",  score: { kind: "pct", tgt: "product", unit: "$" } },
-      { id: "pph",              label: "PPH",                                   desc: "Floor target $68.44 · 0 = below · 1 = at floor · 2 = floor +5%", source: "Phorest", score: { kind: "std", std: "pph", unit: "$" } },
+      { id: "pph",              label: "PPH",                                   desc: "Target $68.66 · 0 = under $61.79 (90%) · 1 = $61.79–68.65 · 2 = $68.66+", source: "Phorest", score: { kind: "std", std: "pph", unit: "$" } },
       { id: "future_appts",     label: "Value of Future Appts (next 3 wks)",   desc: "Booked $ in the next 3 weeks · target = 80% of the 3-week service goal", source: "Phorest", since: "2026-09-28", score: { kind: "pct", tgt: "service", mult: 2.4, unit: "$" } },
       { id: "retention",        label: "Retention Rate",                       desc: "0 = <75% · 1 = 75–84% · 2 = 85%+",                            source: "Phorest",  grace: true, score: { kind: "std", std: "retention", unit: "%" } },
       { id: "active_guests",    label: "Active Guest Count",                   desc: "Counts as a 1 unless a number is entered · then scored vs the stylist's guest goal (90% = 1, 100% = 2)", source: "Phorest", softDefault: 1, score: { kind: "pct", tgt: "guests", unit: "#" } },
@@ -185,13 +185,19 @@ const SCORECARDS = {
   },
   front_desk: {
     label: "Front Desk",
+    // Weeks BEFORE 2027-01-04 keep the original six 0/1/2 KPIs (history untouched).
+    // From 2027-01-04 on, the four weekly Yes/No goals below replace them (pay model).
     metrics: [
-      { id: "retail_attach",    label: "Retail Attachment %",                  desc: "0 = below last month · 1 = +0.5% vs last month · 2 = +1%+",  source: "Phorest"   },
-      { id: "rebooking",        label: "Rebooking %",                          desc: "0 = <80% · 1 = 80–84% · 2 = 85%+",                           source: "Phorest"   },
-      { id: "orientations",     label: "New Guest Orientations",               desc: "0 = <100% · 1 = 100% · 2 = 100% + follow-up note logged",     source: "Manual"    },
-      { id: "surveys",          label: "Survey Returns",                       desc: "0 = <50% returned · 1 = 50–79% · 2 = 80%+",                  source: "Manual"    },
-      { id: "noshow",           label: "No-Show Rate",                         desc: "0 = >5% · 1 = 3–5% · 2 = <3%",                              source: "Phorest"   },
-      { id: "notes",            label: "Guest Notes Passed to Team Leader",    desc: "0 = <100% · 1 = 100% · 2 = 100% same day",                   source: "Manual"    },
+      { id: "retail_attach",    label: "Retail Attachment %",                  desc: "0 = below last month · 1 = +0.5% vs last month · 2 = +1%+",  source: "Phorest", until: "2027-01-04" },
+      { id: "rebooking",        label: "Rebooking %",                          desc: "0 = <80% · 1 = 80–84% · 2 = 85%+",                           source: "Phorest", until: "2027-01-04" },
+      { id: "orientations",     label: "New Guest Orientations",               desc: "0 = <100% · 1 = 100% · 2 = 100% + follow-up note logged",     source: "Manual",  until: "2027-01-04" },
+      { id: "surveys",          label: "Survey Returns",                       desc: "0 = <50% returned · 1 = 50–79% · 2 = 80%+",                  source: "Manual",  until: "2027-01-04" },
+      { id: "noshow",           label: "No-Show Rate",                         desc: "0 = >5% · 1 = 3–5% · 2 = <3%",                              source: "Phorest", until: "2027-01-04" },
+      { id: "notes",            label: "Guest Notes Passed to Team Leader",    desc: "0 = <100% · 1 = 100% · 2 = 100% same day",                   source: "Manual",  until: "2027-01-04" },
+      { id: "g_rebooking",      label: "Rebooking — 80%+ for the week",        desc: "Yes / No · 80% or more",               source: "Phorest", yes: true, since: "2027-01-04" },
+      { id: "g_orientations",   label: "New Guest Orientations",               desc: "Yes / No · every new guest gets one",  source: "Manual",  yes: true, since: "2027-01-04" },
+      { id: "g_surveys",        label: "Survey Returns — 80%+ for the week",   desc: "Yes / No · 80% or more returned",      source: "Manual",  yes: true, since: "2027-01-04" },
+      { id: "g_confirmations",  label: "Daily Confirmations",                  desc: "Yes / No · done every shift worked",   source: "Manual",  yes: true, since: "2027-01-04" },
     ],
   },
   team_leader: {
@@ -401,9 +407,11 @@ function getMemberCards(member) {
 // Leadership overlay and Core Value are excluded by construction.
 function getBonusCard(member) { return getMemberCards(member)[0]; }
 
-function cardMax(cardType) {
+function cardMax(cardType, week) {
   const c = SCORECARDS[cardType];
-  return c.metrics.length * (c.yesNo ? 1 : 2);
+  const active = c.metrics.filter(m => metricActiveForWeek(m, week));
+  const n = (active.length || c.metrics.length);
+  return n * (cardYesNoForWeek(c, cardType, week) ? 1 : 2);
 }
 function calcCardPts(cardType, scores, week) {
   const card = SCORECARDS[cardType];
@@ -418,9 +426,44 @@ function calcCardPts(cardType, scores, week) {
     return acc;
   }, 0);
 }
-// A metric with `since` (a week key) only counts from that week on — so adding or
-// swapping a metric never disturbs weeks that were already scored before it existed.
-function metricActiveForWeek(m, week) { return !m.since || !week || week >= m.since; }
+// A metric with `since` (a week key) counts from that week on; one with `until`
+// counts up to (not including) that week. So a card can swap its metric set on a
+// date without disturbing any week that was already scored under the old set.
+function metricActiveForWeek(m, week) {
+  if (!week) return true;
+  if (m.since && week < m.since) return false;
+  if (m.until && week >= m.until) return false;
+  return true;
+}
+// ── Front Desk weekly-goal model (Sofia) ──────────────────────────────────────
+// From this week on, Front Desk is four weekly Yes/No goals tied to pay instead of
+// six 0/1/2 KPIs. Earlier weeks keep the old six untouched (see `until`/`since`).
+const FRONT_DESK_GOALS_START = "2027-01-04"; // first full week of January 2027 (Mon)
+const FD_BASE_RATE = 16; // $/hr base; +$1/hr per goal hit, capped at $20 (4 goals)
+function fdIsGoalsWeek(cardType, week) {
+  return cardType === "front_desk" && (!week || week >= FRONT_DESK_GOALS_START);
+}
+function cardYesNoForWeek(card, cardType, week) {
+  return !!card.yesNo || fdIsGoalsWeek(cardType, week);
+}
+function fdActiveGoals(week) {
+  return SCORECARDS.front_desk.metrics.filter(m => m.yes && metricActiveForWeek(m, week));
+}
+// Weekly stats for a Front Desk goal week: goals hit, hours, bonus, pay rate.
+// Bonus = goals hit x $1 x hours worked. Each week stands alone (no averaging).
+function fdWeekStats(memberId, week, allScores, actuals) {
+  const s = (allScores?.[week]?.[memberId]?.front_desk) || {};
+  const a = (actuals?.[week]?.[memberId]?.front_desk) || {};
+  const goals = fdActiveGoals(week);
+  let entered = 0, hit = 0;
+  goals.forEach(g => { if (s[g.id] !== undefined) { entered++; if (Number(s[g.id]) >= 1) hit++; } });
+  const hours = typeof a._hours === "number" ? a._hours : null;
+  const voided = Number(s._void) === 1;
+  const complete = entered === goals.length && hours != null;
+  const rate = FD_BASE_RATE + Math.min(hit, 4); // $16 + $1/goal, max $20
+  const bonus = voided ? 0 : (hours != null ? hit * hours : 0);
+  return { goalsN: goals.length, entered, hit, hours, voided, complete, rate, bonus };
+}
 // Retention window: 45-day rolling now, switches to 90-day the week of Dec 1, 2026.
 const RETENTION_90_START = "2026-11-30"; // Monday of the week containing Dec 1
 function retentionWindow(week) { return week && week >= RETENTION_90_START ? 90 : 45; }
@@ -437,7 +480,7 @@ function getCardStatus(cardType, memberId, week, allScores, monthlyScores) {
   const card = SCORECARDS[cardType];
   const weekS = allScores?.[week]?.[memberId]?.[cardType] || {};
   const monthS = monthlyScores?.[monthKeyOfWeek(week)]?.[memberId]?.[cardType] || {};
-  const per = card.yesNo ? 1 : 2;
+  const per = cardYesNoForWeek(card, cardType, week) ? 1 : 2;
   let pts = 0, counted = 0, pending = 0, incomplete = false;
   for (const mt of card.metrics) {
     if (!metricActiveForWeek(mt, week)) continue;
@@ -447,8 +490,9 @@ function getCardStatus(cardType, memberId, week, allScores, monthlyScores) {
     if (v === undefined) { if (monthly) pending++; else if (mt.softDefault != null) { pts += mt.softDefault; counted++; } else incomplete = true; }
     else { pts += v; counted++; }
   }
-  if (incomplete || counted === 0) return { pts: null, max: counted * per, counted, pending, incomplete };
-  return { pts, max: counted * per, counted, pending, incomplete: false, green: pts >= counted };
+  const goals = fdIsGoalsWeek(cardType, week);
+  if (incomplete || counted === 0) return { pts: null, max: counted * per, counted, pending, incomplete, goals };
+  return { pts, max: counted * per, counted, pending, incomplete: false, green: pts >= counted, goals };
 }
 function getMemberWeekStatuses(member, week, allScores, monthlyScores) {
   return getMemberCards(member).map(c => getCardStatus(c, member.id, week, allScores, monthlyScores));
@@ -481,7 +525,7 @@ function quarterLabel(qKey) {
 }
 // Fixed shop standards [t1, t2]: score 0 if < t1, 1 if >= t1 and < t2, 2 if >= t2.
 const DEFAULT_STANDARDS = {
-  pph:           [68.44, 71.862],
+  pph:           [61.79, 68.66],
   rebooking:     [80, 85],
   retention:     [75, 85],
   active_guests: [70, 85],
@@ -779,17 +823,17 @@ function LazyInput({ value, onCommit, as, style, ...rest }) {
   return as === "textarea" ? <textarea {...common} /> : <input {...common} />;
 }
 
-function StatusPill({ pts, green, pending }) {
+function StatusPill({ pts, green, pending, goals, max }) {
   if (pts === null || pts === undefined) {
     if (pending) return <span style={{ fontSize: 11, fontWeight: 700, color: C.gold, padding: "2px 8px", borderRadius: 20, background: C.goldLight }}>pending</span>;
     return <span style={{ fontSize: 11, color: C.muted, padding: "2px 8px", borderRadius: 20, border: `1px solid ${C.border}` }}>—</span>;
   }
   const g = green !== undefined ? green : pts >= GREEN_MIN;
-  return <span style={{ fontSize: 11, fontWeight: 700, padding: "3px 10px", borderRadius: 20, background: g ? C.greenLight : C.pinkLight, color: g ? C.green : C.pink }}>{g ? "🟢" : "🔴"} {pts}pts{pending ? ` +${pending}?` : ""}</span>;
+  return <span style={{ fontSize: 11, fontWeight: 700, padding: "3px 10px", borderRadius: 20, background: g ? C.greenLight : C.pinkLight, color: g ? C.green : C.pink }}>{g ? "🟢" : "🔴"} {goals ? `${pts}/${max} goals` : `${pts}pts`}{pending ? ` +${pending}?` : ""}</span>;
 }
 // Pill from a getCardStatus() result.
 function StatusPillS({ status }) {
-  return <StatusPill pts={status.pts} green={status.green} pending={status.pending} />;
+  return <StatusPill pts={status.pts} green={status.green} pending={status.pending} goals={status.goals} max={status.max} />;
 }
 
 function ScoreBtn({ val, label, current, onChange, color }) {
@@ -800,8 +844,9 @@ function ScoreBtn({ val, label, current, onChange, color }) {
 
 function ScorecardPanel({ member, cardType, scores, onScore, week, monthlyScores, onSetMonthly, targets, standards, actuals, onEnterActual, allActuals }) {
   const card = SCORECARDS[cardType];
-  const yesNo = !!card.yesNo;
+  const yesNo = cardYesNoForWeek(card, cardType, week);
   const per = yesNo ? 1 : 2;
+  const isFD = fdIsGoalsWeek(cardType, week); // Front Desk weekly-goal (pay) model
   const monthKey = week ? monthKeyOfWeek(week) : null;
   const monthCard = (monthKey && monthlyScores?.[monthKey]?.[member.id]?.[cardType]) || {};
   const hasMonthly = card.metrics.some(m => m.cadence === "monthly");
@@ -840,6 +885,17 @@ function ScorecardPanel({ member, cardType, scores, onScore, week, monthlyScores
     ? [{ v: 0, l: "No", c: C.pink }, { v: 1, l: "Yes", c: C.green }]
     : [{ v: 0, l: null, c: SCORE_COLOR[0] }, { v: 1, l: null, c: SCORE_COLOR[1] }, { v: 2, l: null, c: SCORE_COLOR[2] }];
 
+  // Front Desk weekly-goal figures (pay = goals hit x $1 x hours worked).
+  const fdGoalsList = isFD ? fdActiveGoals(week) : [];
+  const fdGoalsN = fdGoalsList.length;
+  const fdHit = isFD ? fdGoalsList.reduce((n, g) => n + (Number(scores?.[g.id]) >= 1 ? 1 : 0), 0) : 0;
+  const fdEntered = isFD ? fdGoalsList.reduce((n, g) => n + (scores?.[g.id] !== undefined ? 1 : 0), 0) : 0;
+  const fdHours = isFD && actuals && typeof actuals._hours === "number" ? actuals._hours : null;
+  const fdVoid = isFD ? Number(scores?._void) === 1 : false;
+  const fdRate = 16 + Math.min(fdHit, 4);
+  const fdBonus = fdVoid ? 0 : (fdHours != null ? fdHit * fdHours : 0);
+  const money = n => "$" + (Math.round(n * 100) / 100).toLocaleString();
+
   return (
     <div style={{ background: C.white, borderRadius: 12, border: `1.5px solid ${C.border}`, overflow: "hidden" }}>
       <div style={{ padding: "16px 20px", background: C.warm, borderBottom: `1.5px solid ${C.border}`, display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
@@ -848,10 +904,12 @@ function ScorecardPanel({ member, cardType, scores, onScore, week, monthlyScores
           <div style={{ fontSize: 20, fontWeight: 800, color: C.ink }}>{member.name}</div>
         </div>
         <div style={{ textAlign: "right" }}>
-          {card.award
-            ? <span style={{ fontSize: 11, fontWeight: 700, padding: "3px 10px", borderRadius: 20, background: C.goldLight, color: C.gold }}>{pts ?? "—"}/{cardMax(cardType)} this week</span>
-            : <StatusPill pts={pts} green={isGreen} pending={pending} />}
-          <div style={{ fontSize: 11, color: C.muted, marginTop: 4 }}>{filled}/{card.metrics.filter(m => metricActiveForWeek(m, week)).length} scored{pending ? ` · ${pending} monthly pending` : ""} · {pts ?? "—"}/{maxAvail} pts</div>
+          {isFD
+            ? <span style={{ fontSize: 12, fontWeight: 800, padding: "4px 12px", borderRadius: 20, background: C.goldLight, color: C.gold }}>Goals hit: {fdHit} of {fdGoalsN}</span>
+            : card.award
+              ? <span style={{ fontSize: 11, fontWeight: 700, padding: "3px 10px", borderRadius: 20, background: C.goldLight, color: C.gold }}>{pts ?? "—"}/{cardMax(cardType, week)} this week</span>
+              : <StatusPill pts={pts} green={isGreen} pending={pending} />}
+          <div style={{ fontSize: 11, color: C.muted, marginTop: 4 }}>{isFD ? <>📅 Due by Sunday{fdEntered < fdGoalsN || fdHours == null ? " · not finished" : ""}</> : <>{filled}/{card.metrics.filter(m => metricActiveForWeek(m, week)).length} scored{pending ? ` · ${pending} monthly pending` : ""} · {pts ?? "—"}/{maxAvail} pts</>}</div>
         </div>
       </div>
 
@@ -859,7 +917,7 @@ function ScorecardPanel({ member, cardType, scores, onScore, week, monthlyScores
         <div style={{ padding: "10px 20px", background: C.steelLight, borderBottom: `1.5px solid ${C.border}`, fontSize: 11, color: C.steel, display: "flex", gap: 16, flexWrap: "wrap" }}>
           <span><strong>Service Target:</strong> {targets && targets.service != null ? "$" + targets.service.toLocaleString() : "— set in Roster"}</span>
           <span><strong>Product Target:</strong> {targets && targets.product != null ? "$" + targets.product : "— set in Roster"}</span>
-          <span><strong>PPH Floor:</strong> ${stdz.pph[0]}</span>
+          <span><strong>PPH Target:</strong> ${stdz.pph[1]} <span style={{ color: C.muted }}>(1 pt ≥ ${stdz.pph[0]})</span></span>
           <span><strong>Rebook/Retention:</strong> {stdz.rebooking[1]}% / {stdz.retention[1]}%</span>
         </div>
       )}
@@ -923,19 +981,50 @@ function ScorecardPanel({ member, cardType, scores, onScore, week, monthlyScores
                     </div>
                     <div style={{ width: 30, height: 30, borderRadius: 8, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 800, fontSize: 15, background: derived == null ? C.warm : SCORE_COLOR[derived], color: derived == null ? C.muted : C.white }} title="auto score">{derived == null ? "—" : derived}</div>
                   </div>
-                : <div style={{ display: "flex", gap: 4, flexShrink: 0 }}>{options.map(o => <ScoreBtn key={o.v} val={o.v} label={o.l} color={o.c} current={curVal} onChange={v => monthly ? onSetMonthly(monthKey, member.id, cardType, m.id, v) : onScore(m.id, v)} />)}</div>
+                : <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 4, flexShrink: 0 }}>
+                    <div style={{ display: "flex", gap: 4 }}>{options.map(o => <ScoreBtn key={o.v} val={o.v} label={o.l} color={o.c} current={curVal} onChange={v => monthly ? onSetMonthly(monthKey, member.id, cardType, m.id, v) : onScore(m.id, v)} />)}</div>
+                    {isFD && m.id === "g_orientations" && <button onClick={() => onScore(m.id, 1)} style={{ fontSize: 10, color: C.steel, background: "none", border: "none", cursor: "pointer", fontWeight: 700, padding: 0 }}>No new guests this week → mark Yes</button>}
+                  </div>
             }
           </div>
           );
         })}
       </div>
+
+      {isFD && (
+        <div style={{ padding: "14px 20px", background: C.steelLight, borderTop: `1.5px solid ${C.border}`, display: "flex", flexDirection: "column", gap: 10 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+            <div>
+              <div style={{ fontSize: 13, fontWeight: 700, color: C.ink }}>Hours worked this week <span style={{ color: C.pink }}>*</span></div>
+              <div style={{ fontSize: 10, color: C.muted }}>Required · decimals OK · used to figure your weekly bonus</div>
+            </div>
+            <LazyInput type="number" inputMode="decimal" value={fdHours != null ? fdHours : ""} placeholder="hrs"
+              onCommit={raw => onEnterActual("_hours", raw, null)}
+              style={{ width: 92, padding: "8px 10px", borderRadius: 8, border: `1.5px solid ${fdHours == null ? C.pink : C.border}`, fontSize: 15, fontWeight: 700, textAlign: "right" }} />
+          </div>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap", borderTop: `1px solid ${C.border}`, paddingTop: 10 }}>
+            <div style={{ fontSize: 12, color: C.ink }}>
+              <strong>${fdRate}/hr</strong> this week <span style={{ color: C.muted }}>($16 base + {fdHit} goal{fdHit === 1 ? "" : "s"})</span>
+              <div style={{ fontSize: 13, fontWeight: 800, color: fdVoid ? C.muted : C.green, marginTop: 2 }}>
+                {fdVoid ? "Bonus voided (late) — $0" : <>Weekly bonus: {money(fdBonus)} <span style={{ fontSize: 10, color: C.muted, fontWeight: 600 }}>({fdHit} × $1 × {fdHours != null ? fdHours : "—"} hrs)</span></>}
+              </div>
+            </div>
+            <button onClick={() => onScore("_void", fdVoid ? 0 : 1)} style={{ fontSize: 11, fontWeight: 700, padding: "6px 10px", borderRadius: 8, cursor: "pointer", border: `1.5px solid ${fdVoid ? C.pink : C.border}`, background: fdVoid ? C.pinkLight : C.white, color: fdVoid ? C.pink : C.muted }}>
+              {fdVoid ? "✓ Voided — tap to restore" : "Void week (late entry)"}
+            </button>
+          </div>
+        </div>
+      )}
+
       <div style={{ padding: "12px 20px", background: C.warm, borderTop: `1.5px solid ${C.border}`, display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
         {card.award
-          ? <div style={{ fontSize: 11, color: C.muted }}>Yes = 1 · No = 0 · Max {cardMax(cardType)} · Award only — excluded from bonus pool & Green/Pink status</div>
-          : <>
-              <div style={{ fontSize: 11, color: C.muted }}>{hasMonthly ? "Green = a 1 on every category that's in · monthly metrics count once entered · scales while pending" : "Green = 6+ pts · Pink = under 6 pts · Max 12 pts"}</div>
-              {pts !== null && <div style={{ fontSize: 12, fontWeight: 700, color: isGreen ? C.green : C.pink }}>{isGreen ? "✓ Green Team" : "⚠ Pink Team — review next week"}{pending ? ` (${pending} pending)` : ""}</div>}
-            </>}
+          ? <div style={{ fontSize: 11, color: C.muted }}>Yes = 1 · No = 0 · Max {cardMax(cardType, week)} · Award only — excluded from bonus pool & Green/Pink status</div>
+          : isFD
+            ? <div style={{ fontSize: 11, color: C.muted }}>Goals hit: <strong style={{ color: C.gold }}>{fdHit} of {fdGoalsN}</strong> · each goal hit = +$1/hr (max $20/hr) · bonus = goals × $1 × hours · each week stands alone · paid on the first check of the following month</div>
+            : <>
+                <div style={{ fontSize: 11, color: C.muted }}>{hasMonthly ? "Green = a 1 on every category that's in · monthly metrics count once entered · scales while pending" : "Green = 6+ pts · Pink = under 6 pts · Max 12 pts"}</div>
+                {pts !== null && <div style={{ fontSize: 12, fontWeight: 700, color: isGreen ? C.green : C.pink }}>{isGreen ? "✓ Green Team" : "⚠ Pink Team — review next week"}{pending ? ` (${pending} pending)` : ""}</div>}
+              </>}
       </div>
     </div>
   );
@@ -1022,6 +1111,25 @@ function CompanyNumRow({ label, sub, value, target, green, kind, editable, onCha
   );
 }
 
+// Retail Gap: score on the WEEK-OVER-WEEK change in the gap to goal, not hit/miss.
+// A gap that shrank vs last week = green (measurable progress even while still short),
+// so the row shows "closed X%" / "widened X%" instead of endless misses.
+function retailGapRow(value, goal, companyScores, week) {
+  const G = goal > 0 ? goal : null;
+  const f$ = n => "$" + Math.round(n).toLocaleString();
+  if (G == null) return { green: null, sub: "Set a retail goal in Roster → Targets & Standards to track the gap" };
+  if (value == null) return { green: null, sub: `Goal ${f$(G)} · enter this week's retail to see the gap close or widen` };
+  if (value >= G) return { green: true, sub: `🎯 At goal — ${f$(value)} ≥ ${f$(G)}` };
+  const thisGap = G - value;
+  const prev = companyScores?.[prevWeekKey(week)]?.retail_gap;
+  const prevNum = typeof prev === "number" ? prev : null;
+  if (prevNum == null) return { green: null, sub: `Gap ${f$(thisGap)} to ${f$(G)} · no prior week yet to measure change` };
+  const lastGap = Math.max(0, G - prevNum);
+  const closed = lastGap > 0 ? ((lastGap - thisGap) / lastGap) * 100 : (thisGap <= 0 ? 100 : -100);
+  const arrow = closed > 0.5 ? `▼ closed ${Math.round(closed)}%` : closed < -0.5 ? `▲ widened ${Math.round(Math.abs(closed))}%` : "▬ no change";
+  return { green: closed > 0.5, sub: `Gap ${f$(thisGap)} to ${f$(G)} · ${arrow} vs last wk (${f$(prevNum)} → ${f$(value)} retail)` };
+}
+
 function CompanyScorecardSection({ roster, notes, companyScores, week, onSetCompany, readOnly, allScores, monthlyScores, retailGoal }) {
   const activeTeam = roster.filter(m => m.active);
   const stylistCount = activeTeam.filter(m => getMemberCards(m).includes("stylist")).length;
@@ -1041,6 +1149,7 @@ function CompanyScorecardSection({ roster, notes, companyScores, week, onSetComp
     if (m.autoPink) return { m, value: pinkThis, target: null, green: pinkGreen, pinkThis, pinkLast };
     const value = m.auto ? autoRating : (typeof wk[m.id] === "number" ? wk[m.id] : null);
     const target = tgtFor(m.id);
+    if (m.id === "retail_gap") return { m, value, target, ...retailGapRow(value, retailGoal, companyScores, week) };
     return { m, value, target, green: companyGreen(m, value, target) };
   });
   const greenCount = rows.filter(r => r.green === true).length;
@@ -1090,11 +1199,11 @@ function CompanyScorecardSection({ roster, notes, companyScores, week, onSetComp
       {rows.map(r => (
         <CompanyNumRow key={r.m.id}
           label={r.m.label}
-          sub={r.m.autoPink
+          sub={r.sub != null ? r.sub : (r.m.autoPink
             ? `Auto from scores · this wk ${r.pinkThis == null ? "—" : r.pinkThis} vs last wk ${r.pinkLast} · fewer or zero = on target`
             : r.m.auto
               ? `Auto from team satisfaction · target ${STYLIST_RATING_TARGET}+/10`
-              : `Target ${r.target == null ? "—" : fmtCompany(r.m.kind, r.target)}${r.m.dir === "lower" ? " or below" : "+"}${(r.value != null && r.target) ? ` · at ${Math.round((r.value / r.target) * 100)}% of goal${r.value < r.target ? ` · ${fmtCompany(r.m.kind, Math.round((r.target - r.value) * 100) / 100)} to go` : ""}` : ""}`}
+              : `Target ${r.target == null ? "—" : fmtCompany(r.m.kind, r.target)}${r.m.dir === "lower" ? " or below" : "+"}${(r.value != null && r.target) ? ` · at ${Math.round((r.value / r.target) * 100)}% of goal${r.value < r.target ? ` · ${fmtCompany(r.m.kind, Math.round((r.target - r.value) * 100) / 100)} to go` : ""}` : ""}`)}
           value={r.value}
           target={r.target}
           green={r.green}
@@ -1147,7 +1256,7 @@ function TeamStatusList({ title, icon, entries, color, bg }) {
               <div style={{ fontSize: 13, fontWeight: 700, color: C.ink }}>{e.name}</div>
               <div style={{ fontSize: 11, color: C.muted }}>{e.cardLabel}</div>
             </div>
-            <div style={{ fontSize: 13, fontWeight: 800, color }}>{e.pts ?? "—"} pts{e.pending ? <span style={{ fontSize: 10, color: C.muted, fontWeight: 600 }}> +{e.pending}?</span> : ""}</div>
+            <div style={{ fontSize: 13, fontWeight: 800, color }}>{e.goals ? `${e.pts ?? "—"}/${e.max} goals` : `${e.pts ?? "—"} pts`}{e.pending ? <span style={{ fontSize: 10, color: C.muted, fontWeight: 600 }}> +{e.pending}?</span> : ""}</div>
           </div>
         ))
       )}
@@ -1380,7 +1489,7 @@ function Dashboard({ roster, allScores, holders, shoutouts, onAddShoutout, onDel
   const entries = [];
   activeTeam.forEach(m => getMemberCards(m).forEach(card => {
     const st = getCardStatus(card, m.id, wk, allScores, monthlyScores);
-    entries.push({ key: m.id + "|" + card, name: m.name, card, cardLabel: SCORECARDS[card].label, pts: st.pts, green: st.green, pending: st.pending });
+    entries.push({ key: m.id + "|" + card, name: m.name, card, cardLabel: SCORECARDS[card].label, pts: st.pts, green: st.green, pending: st.pending, goals: st.goals, max: st.max });
   }));
   // Keep the team scorecards and the leadership overlay cards in separate boxes.
   const isLeadCard = e => LEADERSHIP_ROLES.includes(e.card);
@@ -1722,8 +1831,55 @@ function RewardCard({ title, icon, children, tone }) {
   );
 }
 
-function RewardsPanel({ member, allScores, roster, poolEstimate }) {
+// Front Desk weekly-goal bonus: per-week goals/hours/bonus, grouped by month.
+function FrontDeskBonusPanel({ member, allScores, actuals }) {
+  const weeks = Array.from(new Set([...Object.keys(allScores || {}), ...Object.keys(actuals || {})]))
+    .filter(wk => wk >= FRONT_DESK_GOALS_START).sort().reverse();
+  const byMonth = {};
+  weeks.forEach(wk => {
+    const st = fdWeekStats(member.id, wk, allScores, actuals);
+    if (st.entered === 0 && st.hours == null) return;
+    const mk = monthKeyOfWeek(wk);
+    (byMonth[mk] = byMonth[mk] || []).push({ wk, st });
+  });
+  const months = Object.keys(byMonth).sort().reverse();
+  const money = n => "$" + (Math.round(n * 100) / 100).toLocaleString();
+  return (
+    <div style={{ background: C.white, border: `1.5px solid ${C.border}`, borderRadius: 12, overflow: "hidden" }}>
+      <div style={{ padding: "14px 20px", background: C.ink }}>
+        <div style={{ fontSize: 10, letterSpacing: 2, color: C.gold, fontWeight: 700, textTransform: "uppercase" }}>Front Desk · Weekly Goal Bonus</div>
+        <div style={{ fontSize: 12, color: "#bbb", marginTop: 2 }}>$16/hr base · +$1/hr per goal (max $20) · bonus = goals × $1 × hours · each week stands alone</div>
+      </div>
+      {months.length === 0
+        ? <div style={{ padding: "16px 20px", fontSize: 12, color: C.muted, fontStyle: "italic" }}>No goal weeks logged yet — the new card starts the week of Jan 4, 2027.</div>
+        : months.map(mk => {
+            const rows = byMonth[mk];
+            const total = rows.reduce((t, r) => t + r.st.bonus, 0);
+            return (
+              <div key={mk} style={{ borderBottom: `1px solid ${C.border}` }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", padding: "10px 20px", background: C.warm }}>
+                  <div style={{ fontSize: 13, fontWeight: 800, color: C.ink }}>{monthLabel(mk)} total</div>
+                  <div style={{ fontSize: 15, fontWeight: 800, color: C.green }}>{money(total)}</div>
+                </div>
+                <div style={{ padding: "2px 20px 6px", fontSize: 10, color: C.muted, fontStyle: "italic" }}>Paid on the first check of the following month</div>
+                {rows.map(({ wk, st }) => (
+                  <div key={wk} style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 20px", fontSize: 12, borderTop: `1px solid ${C.warm}` }}>
+                    <div style={{ flex: 1, color: C.ink, minWidth: 0 }}>Week of {weekLabelFromKey(wk)}{!st.complete && <span style={{ color: C.gold }}> · unfinished</span>}</div>
+                    <div style={{ color: C.muted, minWidth: 58, textAlign: "right" }}>{st.hit}/{st.goalsN}</div>
+                    <div style={{ color: C.muted, minWidth: 52, textAlign: "right" }}>{st.hours != null ? st.hours + " hr" : "— hr"}</div>
+                    <div style={{ fontWeight: 800, color: st.voided ? C.muted : C.ink, minWidth: 62, textAlign: "right" }}>{st.voided ? "void" : money(st.bonus)}</div>
+                  </div>
+                ))}
+              </div>
+            );
+          })}
+    </div>
+  );
+}
+
+function RewardsPanel({ member, allScores, roster, poolEstimate, actuals }) {
   const year = String(new Date().getFullYear());
+  const isFrontDesk = getMemberCards(member).includes("front_desk");
   const q = Math.ceil((new Date().getMonth() + 1) / 3);
   const stylist = isStylist(member);
   const inPool = inBonusPool(member);
@@ -1758,7 +1914,9 @@ function RewardsPanel({ member, allScores, roster, poolEstimate }) {
         <div style={{ fontSize: 11, color: "#bbb", marginTop: 2 }}>Where you stand this year — {year}</div>
       </div>
 
-      {!stylist && (
+      {isFrontDesk && <FrontDeskBonusPanel member={member} allScores={allScores} actuals={actuals} />}
+
+      {!stylist && !isFrontDesk && (
         <div style={{ fontSize: 12, color: C.muted, fontStyle: "italic", padding: "0 4px" }}>The bonus pool, STRA-tegic Champion and 100 Club are stylist programs. Your Time Off is below.</div>
       )}
 
@@ -1872,7 +2030,7 @@ function ScoreView({ roster, allScores, onScore, holders, notes, onSetNote, mont
             </button>
           ))}
         </div>
-        {detailMode === "rewards" && <RewardsPanel member={sel} allScores={allScores} roster={roster} poolEstimate={poolEstimate} />}
+        {detailMode === "rewards" && <RewardsPanel member={sel} allScores={allScores} roster={roster} poolEstimate={poolEstimate} actuals={actuals} />}
         {detailMode === "score" && card && (
           <ScorecardPanel
             member={sel}
@@ -2109,10 +2267,10 @@ function HistoryView({ roster, allScores, holders, monthlyScores }) {
 
       {mode === "quarterly" && (
         <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-          <div style={{ fontSize: 11, color: C.muted }}>Ranked by base-card points only (Stylist / Front Desk / Apprentice) — leadership cards excluded.</div>
+          <div style={{ fontSize: 11, color: C.muted }}>Ranked by base-card KPI points (Stylist / Apprentice) — leadership cards excluded. Front Desk is on the weekly goal/pay model (see Incentives), so it isn't ranked here.</div>
           {qKeys.map(qk => {
             const weeks = qGroups[qk];
-            const ranked = [...activeTeam].map(m => {
+            const ranked = [...activeTeam].filter(m => getBonusCard(m) !== "front_desk").map(m => {
               const total = weeks.reduce((acc, wk) => acc + (getMemberBonusWeekPts(m, allScores?.[wk] || {}, wk) ?? 0), 0);
               const ws = weeks.filter(wk => getMemberBonusWeekPts(m, allScores?.[wk] || {}, wk) !== null).length;
               return { member: m, total, ws };
@@ -2585,8 +2743,8 @@ function CoachingView({ roster, allScores, notes, onSetNote, monthlyScores, lead
               ref = tgt ? tgt[mt.score.tgt] : null; label = "target";
             } else {
               const bnd = stdz[mt.score.std];
-              if (derived === 0) { ref = bnd[0]; label = mt.score.std === "pph" ? "floor" : "the minimum"; }
-              else { ref = bnd[1]; label = mt.score.std === "pph" ? "the +5% goal" : "goal"; }
+              if (derived === 0) { ref = bnd[0]; label = mt.score.std === "pph" ? "the 1-pt line" : "the minimum"; }
+              else { ref = bnd[1]; label = mt.score.std === "pph" ? "target" : "goal"; }
             }
             if (ref == null) return;
             const gap = ref - actual;
@@ -3655,7 +3813,7 @@ export default function RefineryApp() {
           <div style={{ display: "flex", alignItems: "baseline", gap: 10, marginBottom: 14 }}>
             <span style={{ fontSize: 10, letterSpacing: 3, color: C.gold, fontWeight: 700, textTransform: "uppercase" }}>The Refinery</span>
             <span style={{ fontSize: 15, fontWeight: 800, color: C.white, letterSpacing: -0.3 }}>STRA-TEGIC Performance System</span>
-            <span style={{ fontSize: 10, color: C.gold, fontWeight: 700 }}>v53</span>
+            <span style={{ fontSize: 10, color: C.gold, fontWeight: 700 }}>v56</span>
           </div>
           <div style={{ display: "flex", gap: 2, overflowX: "auto" }}>
             <NavBtn id="dashboard" label="Dashboard" />
