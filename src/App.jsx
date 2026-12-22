@@ -344,6 +344,11 @@ function weekRangeLabel(key) {
 }
 function prevWeekKey(key) { const d = new Date(key + "T00:00:00"); d.setDate(d.getDate() - 7); return d.toISOString().slice(0, 10); }
 function nextWeekKey(key) { const d = new Date(key + "T00:00:00"); d.setDate(d.getDate() + 7); return d.toISOString().slice(0, 10); }
+// Furthest week the week-pickers may scroll forward: a short prep window (6 weeks)
+// so a card that starts on a future date (e.g. Front Desk goals on 2027-01-04) can
+// be previewed and prepped before it goes live. latestScoredWeek still clamps the
+// dashboard's default to the current week, so this never auto-jumps anyone ahead.
+function navForwardLimit() { let k = currentWeekKey(); for (let i = 0; i < 6; i++) k = nextWeekKey(k); return k; }
 // Default the scoring week to the most recent week that already has scores (if it's
 // within ~9 days), otherwise the current week. This keeps late/Monday scorers on the
 // same week the rest of the team already scored, instead of drifting into a new week.
@@ -1546,7 +1551,7 @@ function Dashboard({ roster, allScores, holders, shoutouts, onAddShoutout, onDel
       <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
         <button onClick={() => setWk(prevWeekKey(wk))} aria-label="Previous week" style={{ width: 32, height: 32, borderRadius: 8, border: `1.5px solid ${C.gold}66`, background: "transparent", color: C.gold, fontSize: 14, cursor: "pointer" }}>◀</button>
         <div style={{ fontSize: 12, color: C.onBg, fontWeight: 600, minWidth: 150, textAlign: "center" }}>Week of {weekLabelFromKey(wk)}</div>
-        <button onClick={() => setWk(nextWeekKey(wk))} disabled={wk >= currentWeekKey()} aria-label="Next week" style={{ width: 32, height: 32, borderRadius: 8, border: `1.5px solid ${wk >= currentWeekKey() ? C.border : C.gold + "66"}`, background: "transparent", color: wk >= currentWeekKey() ? C.muted : C.gold, fontSize: 14, cursor: wk >= currentWeekKey() ? "default" : "pointer" }}>▶</button>
+        <button onClick={() => setWk(nextWeekKey(wk))} disabled={wk >= navForwardLimit()} aria-label="Next week" style={{ width: 32, height: 32, borderRadius: 8, border: `1.5px solid ${wk >= navForwardLimit() ? C.border : C.gold + "66"}`, background: "transparent", color: wk >= navForwardLimit() ? C.muted : C.gold, fontSize: 14, cursor: wk >= navForwardLimit() ? "default" : "pointer" }}>▶</button>
         {wk !== latestScoredWeek(allScores) && <button onClick={() => setWk(latestScoredWeek(allScores))} style={{ fontSize: 11, color: C.gold, background: "transparent", border: "none", cursor: "pointer", fontWeight: 700 }}>latest scored →</button>}
         <span style={{ fontSize: 11, color: C.muted }}>· dual-role members listed once per card</span>
       </div>
@@ -2121,9 +2126,9 @@ function ScoreView({ roster, allScores, onScore, holders, notes, onSetNote, mont
             <button onClick={() => setReviewWeek(prevWeekKey(reviewWeek))} aria-label="Previous week" style={{ width: 40, height: 40, borderRadius: 10, border: `1.5px solid ${C.border}`, background: C.white, fontSize: 18, cursor: "pointer", color: C.ink }}>‹</button>
             <div style={{ minWidth: 190 }}>
               <div style={{ fontSize: 19, fontWeight: 800, color: C.ink }}>{weekRangeLabel(reviewWeek)}</div>
-              <div style={{ fontSize: 11, color: C.muted, marginTop: 2 }}>{isCurrent ? "Current week (Mon–Sun)" : "Mon–Sun"}</div>
+              <div style={{ fontSize: 11, color: reviewWeek > cur ? C.gold : C.muted, marginTop: 2, fontWeight: reviewWeek > cur ? 700 : 400 }}>{reviewWeek > cur ? "🔭 Upcoming week — preview/prep" : isCurrent ? "Current week (Mon–Sun)" : "Mon–Sun"}</div>
             </div>
-            <button onClick={() => setReviewWeek(nextWeekKey(reviewWeek))} disabled={reviewWeek >= cur} aria-label="Next week" style={{ width: 40, height: 40, borderRadius: 10, border: `1.5px solid ${C.border}`, background: reviewWeek >= cur ? C.warm : C.white, fontSize: 18, cursor: reviewWeek >= cur ? "default" : "pointer", color: reviewWeek >= cur ? C.border : C.ink }}>›</button>
+            <button onClick={() => setReviewWeek(nextWeekKey(reviewWeek))} disabled={reviewWeek >= navForwardLimit()} aria-label="Next week" style={{ width: 40, height: 40, borderRadius: 10, border: `1.5px solid ${C.border}`, background: reviewWeek >= navForwardLimit() ? C.warm : C.white, fontSize: 18, cursor: reviewWeek >= navForwardLimit() ? "default" : "pointer", color: reviewWeek >= navForwardLimit() ? C.border : C.ink }}>›</button>
           </div>
           <div style={{ fontSize: 12, color: C.muted, margin: "10px 0 16px" }}>Everyone must score the same week. Use the arrows if this isn't right, then confirm.</div>
           <button onClick={() => setConfirmed(true)} style={{ width: "100%", padding: "13px", borderRadius: 10, background: C.ink, color: C.white, border: "none", fontWeight: 800, fontSize: 15, cursor: "pointer" }}>
@@ -3813,7 +3818,7 @@ export default function RefineryApp() {
           <div style={{ display: "flex", alignItems: "baseline", gap: 10, marginBottom: 14 }}>
             <span style={{ fontSize: 10, letterSpacing: 3, color: C.gold, fontWeight: 700, textTransform: "uppercase" }}>The Refinery</span>
             <span style={{ fontSize: 15, fontWeight: 800, color: C.white, letterSpacing: -0.3 }}>STRA-TEGIC Performance System</span>
-            <span style={{ fontSize: 10, color: C.gold, fontWeight: 700 }}>v56</span>
+            <span style={{ fontSize: 10, color: C.gold, fontWeight: 700 }}>v57</span>
           </div>
           <div style={{ display: "flex", gap: 2, overflowX: "auto" }}>
             <NavBtn id="dashboard" label="Dashboard" />
